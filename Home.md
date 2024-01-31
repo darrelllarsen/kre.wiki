@@ -327,11 +327,3 @@ Other than `match`, for all methods of compiled (Pattern) objects that accept `p
 > p = kre.compile(r"ㄱ;")
 > p.match("한글", 1, boundaries=True) # no match
 ```
-
-## tools.py:
-
-tools.py contains basic tools for detecting Korean language text, splitting Korean syllables up into individual Korean letters, combining Korean letters into Korean syllables, and Romanizing Korean text using Yale Romanization.  Additional Romanization types may be implemented in the future.
-
-## constants.py
-
-constants.py contains constants used by tools.py
