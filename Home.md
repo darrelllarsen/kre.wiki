@@ -1,108 +1,71 @@
 # kre
 Subcharacter-level regular expressions with Korean text.
 
-kre supplements re from the Python Standard Library by allowing the user to perform regular expression searches and substitutions on Korean text at the level of individual letters. It does so by mapping the standard syllable-based characters to a letter-based mapping prior to carrying out the search or substitution. A successful search returns a KRE_Match object, a sort of extended RE_Match object which allows the user to obtain match indices based on the original syllable-structured text. Substitutions automatically resyllabify the text to produce standard syllable-based output (where possible), with various levels of resyllabification possible. Function/method and attribute implementation is designed to match that of re.py wherever possible.
+kre supplements re from the Python Standard Library by allowing the user to perform regular expression searches and substitutions on Korean text at the level of individual letters. It does so by mapping the standard syllable-based characters to a letter-based mapping prior to carrying out the search or substitution. A successful search returns a KRE_Match object, a sort of extended RE_Match object which allows the user to obtain match indices based on the original syllable-structured text. Substitutions automatically resyllabify the text to produce standard syllable-based output (where possible), with various levels of resyllabification possible (see [here](#syllabify_section)). Function/method and attribute implementation is designed to match that of re.py wherever possible. kre supplements re by adding an option to reference syllable boundaries in search patterns.
 
-kre supplements re by adding an option to reference syllable boundaries in search patterns. 
+As kre is intended to mimic re in most aspects, refer to the [re documentation](https://docs.python.org/3/library/re.html) for general usage information.
 
-### Functions
-With the exception of `split`, all public re functions (`search`, `match`, `fullmatch`, `sub`, `subn`, `findall`, `finditer`, `compile`, `purge`, `escape`) and Pattern class methods (`search`, `match`, `fullmatch`, `sub`, `subn`, `findall`, `finditer`) have been implemented.
-
-- Supplemental for search/match/find functions are the keyword arguments `boundaries` and `boundary_marker`.
-- Supplemental for the `sub/subn` functions is the keyword argument `syllabify`.
-
-### KRE_Match Objects
-With the exception of `expand`, all public methods and attributes of Match objects have been implemented in the KRE_Match object, along with some supplementary attributes.
-- Currently implemented for KRE_Match objects: `re`, `regs`, `string`, `end`, `group`, `groupdict`, `groups`, `span`, `start`, `endpos`, `pos`, `lastgroup`, `lastindex`, `__repr__`, `__getitem__`
-
-### Flags
-All `re` flags (e.g., DOTALL) are made directly available when importing the kre module.
-
-```
-import kre
-
-> kre.search(r'^ㄱ', '한\n국') # no match
-> kre.search(r'^ㄱ', '한\n국', kre.MULTILINE)
-<kre.KRE_Match object; span=(2, 3), match='국'>
-```
-
-### Limitations
-kre works for modern Korean using the current Unicode default for Korean syllables ([Ac00-D7AF](https://www.unicode.org/charts/PDF/UAC00.pdf)). This will not work with other Korean unicode blocks (i.e., syllable characters from those blocks will not be converted to sequences of letters) or older Korean varieties (which contain different characters and allow different combinations).
-
-
-### Examples
-As kre is intended to mimic re in most aspects, refer to the [re documentation](https://docs.python.org/3/library/re.html) for usage. The following examples highlight the useful of kre for Korean-language data.
+## Functions/Methods
+With the exception of `split`, all public re functions (`search`, `match`, `fullmatch`, `sub`, `subn`, `findall`, `finditer`, `compile`, `purge`, `escape`) and Pattern class methods (`search`, `match`, `fullmatch`, `sub`, `subn`, `findall`, `finditer`) have been implemented. Below are a few examples.
 
 ```
 > import kre
+> kre.search('ㅡ', '한글')
+<kre.KRE_Match object; span=(1, 2), match='글'>
+
+> pattern = kre.compile('ㄱ.ㄹ')
+> pattern.search('한글')
+<kre.KRE_Match object; span=(1, 2), match='글'>
 
 > arirang = "아리랑 아리랑 아라리요. 아리랑 고개로 넘어간다. 나를 버리고 가시는 님은 십리도 못가서 발병 난다."
-```
-Find all sequences in which the vowel ㅏ is immediately followed by ㄹ, within or across syllables
-
-```
 > kre.findall('ㅏㄹ', arirang)
 ['아리', '아리', '아라', '라리', '아리', '나를', '발']
-```
-Although text is linearized prior to calling the corresponding `re` function, calling the `span()` method on the returned object returns spans based on the input string.
-```
-> zipped = [f'{n}:{char}' for n, char in enumerate(arirang)]
-> print('Indexation:\n' + ' | '.join(zipped) + '\n')
-> print('Matched spans:\n' + '  |  '.join([' '.join([str(res.span()), arirang[res.span()[0]:res.span()[1]]]) for res in kre.finditer('ㅏㄹ', arirang)]))
-Indexation:
-0:아 | 1:리 | 2:랑 | 3:  | 4:아 | 5:리 | 6:랑 | 7:  | 8:아 | 9:라 |
-10:리 | 11:요 | 12:. | 13:  | 14:아 | 15:리 | 16:랑 | 17:  | 18:고 |
-19:개 | 20:로 | 21:  | 22:넘 | 23:어 | 24:간 | 25:다 | 26:. | 27:  | 
-28:나 | 29:를 | 30:  | 31:버 | 32:리 | 33:고 | 34:  | 35:가 | 36:시 |
-37:는 | 38:  | 39:님 | 40:은 | 41:  | 42:십 | 43:리  | 44:도 | 45:  | 
-46:못 | 47:가 | 48:서 | 49:  | 50:발 | 51:병 | 52:  | 53:난 | 54:다 | 55:.
 
-Matched spans:
-(0, 2) 아리  |  (4, 6) 아리  |  (8, 10) 아라  |  (9, 11) 라리  |  (14, 16) 아리  |  (28, 30) 나를  |  (50, 51) 발
-```
-KRE_Match implements the same methods and attributes as re's Match, with values adjusted to align with the input string. You can also directly access the underlying Match object provided by re, which took the linearized string as input. (Some methods/attributed remain to the implemented.)
-```
-> res = kre.search('니.+?ㅁ', arirang)
-> # kre.KRE_Match object
-> print(f'Input string: {res.string}')
-Input string: 아리랑 아리랑 아라리요. 아리랑 고개로 넘어간다. 나를 버리고 가시는 님은 십리도 못가서 발병 난다.
-> print(f'Matched span: {res.span()}')
-Matched span: (39, 47)
+> kre.sub('ㄴ다', 'ㄹ 거예요', arirang)
+아리랑 아리랑 아라리요. 아리랑 고개로 넘어갈 거예요. 나를 버리고 가시는 님은 십리도 못가서 발병 날 거예요.
 
-># re.Match object
-> print(f'Input string: {res.Match.string}')
-Input string: ㅇㅏㄹㅣㄹㅏㅇ ㅇㅏㄹㅣㄹㅏㅇ ㅇㅏㄹㅏㄹㅣㅇㅛ. ㅇㅏㄹㅣㄹㅏㅇ ㄱㅗㄱㅐㄹㅗ ㄴㅓㅁㅇㅓㄱㅏㄴㄷㅏ. ㄴㅏㄹㅡㄹ ㅂㅓㄹㅣㄱㅗ ㄱㅏㅅㅣㄴㅡㄴ ㄴㅣㅁㅇㅡㄴ ㅅㅣㅂㄹㅣㄷㅗ ㅁㅗㅅㄱㅏㅅㅓ ㅂㅏㄹㅂㅕㅇ ㄴㅏㄴㄷㅏ.
-> print(f'Matched span: {res.Match.span()}')
-Matched span: (74, 90)
+> kre.sub(r'([ㄱ-ㅎ])([ㅏ-ㅣ])([ㄱ-ㅎ])', r'\3\2\1', '한글')
+'낳륵'
 ```
-Note that Korean letters entered in syllable format in the *search* pattern can match across syllables. In the example below, '신' matches with 시는 (**ㅅㅣㄴ**ㅡㄴ). To avoid this behavior, set `boundaries=True` (see below).
+### Supplemental keyword arguments in kre
+#### boundaries
+- default: False
+- available on functions `search`, `match`, `fullmatch`, `sub`, `subn`, `findall`, `finditer`, `compile`
+- not available on methods of same name (must be declared when compiling pattern)
+
+Korean script encodes information not encoded in most alphabetic writing systems: syllable boundaries. We lose this information when linearizing the script, and as a result, even when Korean syllables are included in the search *pattern*, they can match across syllables. In the example below, '신' matches with 시는 (**ㅅㅣㄴ**ㅡㄴ). 
 ```
-> print(kre.findall('신', arirang))
+> kre.findall('신', '지금 보시는 신발')
+['시는', '신']
+> kre.findall('ㅅㅣㄴ', '지금 보시는 신발')
+['시는', '신']
+```
+To retain information about syllable boundaries from the input string, pass in `boundaries=True`, and then place a delimiter (by default, the semi-colon `;`) in the search pattern where we want to indicate a syllable boundary. There is no need to manually include semi-colons in the input string.
+```
+# No boundary symbol -> pattern cannot cross syllable boundaries
+> kre.findall('신', '지금 보시는 신발', boundaries=True)
+['신']
+> kre.findall(';신;', '지금 보시는 신발', boundaries=True)
+['신']
+> kre.findall('시;ㄴ', '지금 보시는 신발', boundaries=True)
 ['시는']
-> print(kre.search('신', arirang).span())
-(36, 38)
-> print(kre.findall('신', arirang, boundaries=True))
-None
 ```
-Just as ranges can be used for Latin letters (e.g., [a-zA-Z]), ranges can be used for Korean characters: [ㄱ-ㅎ] for all consonant (자음) letters, [ㅏ-ㅣ] for all vowel (모음) letters, and [ㄱ-ㅣ] for all Korean letters.
+Note that delimiters are placed around every Korean *character* of the input string, not only syllable characters. 
 ```
-> # All consonants C in sequence ㅏCㅣ
-> kre.findall('ㅏ[ㄱ-ㅎ]ㅣ', arirang)
-['아리', '아리', '라리', '아리', '가시']
-
-> # All vowels between two ㄹ (within/across syllables)
-> kre.findall('ㄹ[ㅏ-ㅣ]ㄹ', arirang)
-['리랑', '리랑', '라리', '리랑', '를']
-
-> # All uninterrupted sequences of Korean
-> kre.findall('[ㄱ-ㅣ]+', 'not Korean' + arirang + 'not Korean')
-['아리랑', '아리랑', '아라리요', '아리랑', '고개로', '넘어간다', '나를', '버리고', '가시는', '님은', '십리도', '못가서', '발병', '난다']
+> kre.findall('ㅅㅣㄴ', 'ㅅㅣㄴ신', boundaries=True)
+['ㅅㅣㄴ']
+> kre.findall('ㅅㅣㄴ', 'ㅅㅣㄴ신', boundaries=False)
+['ㅅㅣㄴ', '신']
 ```
-#### `re` Extension: Syllable Boundaries
-Like syllabaries, Korean script encodes information not encoded in alphabetic writing systems: syllable boundaries (to some extent). We lose this information when linearizing the script, and although we could use a somewhat complex regular expression to capture the concept of a syllable boundary in Korean, kre makes it easy to capture syllable boundaries in regular expressions patterns.
-
-To do this, we include the argument `boundaries=True` (default is False) and then place a delimiter (by default, the semi-colon `;`) in the search pattern where we want to indicate a syllable boundary. There is no need to manually include semi-colons in the input string. When using the `sub` or `subn` functions/methods, delimiters must be manually entered in the replacement *repl* argument, if desired.
+Delimiters are not added around characters that are not Korean. The following example shows the linearized, delimited string that the search was carried out on.
 ```
+> res = kre.search('ㅏ', 'The text said "봤당ㅋㅋ!"', boundaries=True)
+> res.Match.string
+'The text said ";ㅂㅘㅆ;ㄷㅏㅇ;ㅋ;ㅋ;!"'
+```
+Additional Examples
+```
+> arirang = "아리랑 아리랑 아라리요. 아리랑 고개로 넘어간다. 나를 버리고 가시는 님은 십리도 못가서 발병 난다."
 # Look for all ㄹ at the end of the syllable
 > kre.findall('ㄹ;', arirang, boundaries=True)
 ['를', '발']
@@ -119,7 +82,7 @@ To do this, we include the argument `boundaries=True` (default is False) and the
 > kre.findall('ㄹ.ㄹ', arirang, boundaries=True)
 ['를']
 
-# Examples with boundaries in pattern
+# Examples with boundaries in search pattern
 > kre.findall('ㄹ;ㄹ', arirang, boundaries=True)
 None
 
@@ -129,25 +92,35 @@ None
 > kre.findall(';ㄹ.ㄹ;', arirang, boundaries=True)
 ['를']
 ```
-The semi-colon was chosen as the default boundary marker because it appears on Korean keyboards (thus is easy to type) yet is not commonly used in Korean writing, and it is not a special character in regular expressions. Nonetheless, the boundary marker can be set to any other character by setting `delimiter` to a different character. (Using special regular expression characters is not recommended.)
+When using the `sub` or `subn` functions/methods, delimiters are also subject to substitution (they can be added or deleted), and they must be manually entered in the replacement *repl* argument, if desired. See [here](#substitutions_with_boundaries_section) for examples.
+
+#### delimiter
+- default: ';'
+- available on functions `search`, `match`, `fullmatch`, `sub`, `subn`, `findall`, `finditer`, `compile`
+- not available on methods of same name (must be declared when compiling pattern)
+- relevant only if `boundaries` is set to `True`
+  - automatically added around Korean characters of input *string*
+  - must be manually added in *pattern* and *replacement* arguments to reference boundaries between Korean characters of input *string*
+
+The delimiter is the character used to reference the original boundaries between Korean characters in the input string. The semi-colon was chosen as the default boundary marker because (i) it appears on Korean keyboards (thus is easy to type) yet is not commonly used in Korean writing, and (ii) it is not a special character in regular expressions. Nonetheless, the boundary marker can be set to any other character by setting `delimiter` to a different character.
 ```
 # Syllable-final ㄹ, using non-default delimiter
 > kre.findall('ㄹ%', arirang, boundaries=True, delimiter='%')
 ['를', '발']
 ```
-#### Substitutions
-Let's change the verb endings from the narrative forms to a type of future tense.
-```
-> print(f"Original: {arirang}\nRevised:  {kre.sub('ㄴ다', 'ㄹ 거예요', arirang)}")
-Original: 아리랑 아리랑 아라리요. 아리랑 고개로 넘어간다. 나를 버리고 가시는 님은 십리도 못가서 발병 난다.
-Revised:  아리랑 아리랑 아라리요. 아리랑 고개로 넘어갈 거예요. 나를 버리고 가시는 님은 십리도 못가서 발병 날 거예요.
-```
-When carrying out substitutions in Korean, there is no guarantee that the result will be a sequence that can form a syllable block. There is also no requirement that the input contain only syllable blocks. When performing substitutions, kre allows the user to decide the extent to which kre should attempt to create syllables from the sequences through the keyword argument `syllabify` (options: 'none', 'minimal (default)', 'extended', 'full'). Except when using the 'full' option, any non-captured syllable blocks remain unaffected.
+When choosing an alternative delimiter, one should avoid using special regular expression characters (see [here](https://docs.python.org/3/library/re.html#regular-expression-syntax)). One should also avoid using a character that might get inadvertently included in a range of characters in the search pattern.
 
-*"Affected character"* refers to captured letters/characters and any other letters belonging to the same syllable in the input.
+#### <a name="syllabify_section"></a>syllabify
+- default: 'minimal'
+- options: 'none', 'minimal', 'extended', 'full'
+- available on functions/methods `sub/subn`
+
+When carrying out substitutions in Korean, there is no guarantee that the result will be a sequence that can form a syllable block. There is also no requirement that the input contain only syllable blocks. When performing substitutions, kre allows the user to decide the extent to which kre should attempt to create syllables from the sequences through the keyword argument `syllabify` (options: 'none', 'minimal (default)', 'extended', 'full').
+
+*"Affected character"* refers to captured letters/characters and any other letters belonging to the same syllable/character of the input.
 - 'none': affected characters are ouput without syllabification. Unaffected characters are returned as they appeared in input.
 - 'minimal': affected characters are syllabified prior to output
-- 'extended': as in minimal, except attempts to combine affected characters with immediately preceding/following characters to create syllables when it reduces the number of stand-alone letters
+- 'extended': as in minimal, except attempts to combine affected characters with the immediately preceding and following characters (based on the original input) to create syllables when it reduces the number of stand-alone letters
 - 'full': linearizes and resyllabifies the entire string, including all non-captured characters
 ```
 > nonsense = '할ㄱ으하느늘근ㅡ'
@@ -189,17 +162,14 @@ Note that some consonant sequences are available as single characters, and these
 > kre.subn(r"가", r"다", "가ㄺ", syllabify="extended")
 ('닭', 1)
 ```
-
-At present, captured groups that are referenced in the replacement argument are treated as *affected arguments* as defined above and will thus be subject to syllabification in all cases except when syllabify is set to "None". To avoid this behavior, you can set boundaries to "True" (discussed below).
-
+At present, captured groups that are referenced in the replacement argument are treated as *affected arguments* as defined above and will thus be subject to syllabification in all cases except when `syllabify` is set to `"none"`. To avoid this behavior, you can set `boundaries` to `True`.
 ```
 > kre.sub(r"ㅗ(.*)ㅗ", r"ㅏ\1ㅏ", "ㅎㅗㅎㅗㅎㅗㅎㅗㅎㅗ")
 'ㅎㅏ호호호하'
 > kre.sub(r"ㅗ(.*)ㅗ", r"ㅏ\1ㅏ", "ㅎㅗㅎㅗㅎㅗㅎㅗㅎㅗ", boundaries=True)
 'ㅎㅏㅎㅗㅎㅗㅎㅗㅎㅏ'
 ```
-
-##### Substitutions with Boundaries
+##### <a name="substitutions_with_boundaries_section"></a>Substitutions with Boundaries
 When boundaries==True, delimiters are also subject to substitution (they can be added or deleted). These interact with the various syllabify options and thus produce different results than similar substitutions without the use of boundaries. Specifically, when boundaries==True, "extended" will only result in resyllabification when patterns include boundary symbols that are removed in the *repl* argument.
 ```
 # Before or after boundary symbol, merging is not possible
@@ -218,10 +188,87 @@ When boundaries==True, delimiters are also subject to substitution (they can be 
 ```
 In the case of "full" syllabification, boundaries are deleted prior to syllabification, as it would otherwise have no effect.
 
-### Special Considerations (Differences from `re`)
+#### empty_es
+- default: True
+- available on functions/methods `search`, `match`, `fullmatch`
+
+In kre, empty string matches can occur *within* a character (once linearized). Since matches within a character are otherwise returned as the character itself (e.g., a search for 'ㅡ' in '한글' returns '글'), it follows that character-internal empty string matches should also return the character in which they were found; however, this is unlikely to be what users want in many cases. For this reason, kre will return empty string matches as empty strings by default. To return the characters instead, pass in `empty_es=False`.
+
+See [here](#empty_string_section) for discussion of the difference between `kre` and `re` regarding empty strings.
+
+## Note on Regular Expression Syntax
+
+Just as ranges can be used for Latin letters (e.g., [a-zA-Z]), ranges can be used for Korean characters: [ㄱ-ㅎ] for all consonant (자음) letters, [ㅏ-ㅣ] for all vowel (모음) letters, and [ㄱ-ㅣ] for all Korean letters.
+```
+> # All consonants C in sequence ㅏCㅣ
+> kre.findall('ㅏ[ㄱ-ㅎ]ㅣ', arirang)
+['아리', '아리', '라리', '아리', '가시']
+
+> # All vowels between two ㄹ (within/across syllables)
+> kre.findall('ㄹ[ㅏ-ㅣ]ㄹ', arirang)
+['리랑', '리랑', '라리', '리랑', '를']
+
+> # All uninterrupted sequences of Korean
+> kre.findall('[ㄱ-ㅣ]+', 'not Korean' + arirang + 'not Korean')
+['아리랑', '아리랑', '아라리요', '아리랑', '고개로', '넘어간다', '나를', '버리고', '가시는', '님은', '십리도', '못가서', '발병', '난다']
+```
+
+## KRE_Match Objects
+With the exception of `expand`, all public methods and attributes of Match objects have been implemented in the KRE_Match object (`re`, `regs`, `string`, `end`, `group`, `groupdict`, `groups`, `span`, `start`, `endpos`, `pos`, `lastgroup`, `lastindex`, `__getitem__`).
+
+### Flags
+All `re` flags are made directly available when importing the kre module.
+
+```
+> kre.search(r'^ㄱ', '한\n국') # no match
+> kre.search(r'^ㄱ', '한\n국', kre.MULTILINE)
+<kre.KRE_Match object; span=(2, 3), match='국'>
+```
+
+
+### Limitations
+kre works for modern Korean using the current Unicode default for Korean syllables ([Ac00-D7AF](https://www.unicode.org/charts/PDF/UAC00.pdf)). This will not work with other Korean unicode blocks (i.e., syllable characters from those blocks will not be converted to sequences of letters) or older Korean varieties (which contain different characters and allow different combinations).
+
+### Deeper Explanation
+
+Although text is linearized prior to calling the corresponding `re` function, calling the `span()` method on the returned object returns spans based on the input string.
+```
+> zipped = [f'{n}:{char}' for n, char in enumerate(arirang)]
+> print('Indexation:\n' + ' | '.join(zipped) + '\n')
+> print('Matched spans:\n' + '  |  '.join([' '.join([str(res.span()), arirang[res.span()[0]:res.span()[1]]]) for res in kre.finditer('ㅏㄹ', arirang)]))
+Indexation:
+0:아 | 1:리 | 2:랑 | 3:  | 4:아 | 5:리 | 6:랑 | 7:  | 8:아 | 9:라 |
+10:리 | 11:요 | 12:. | 13:  | 14:아 | 15:리 | 16:랑 | 17:  | 18:고 |
+19:개 | 20:로 | 21:  | 22:넘 | 23:어 | 24:간 | 25:다 | 26:. | 27:  | 
+28:나 | 29:를 | 30:  | 31:버 | 32:리 | 33:고 | 34:  | 35:가 | 36:시 |
+37:는 | 38:  | 39:님 | 40:은 | 41:  | 42:십 | 43:리  | 44:도 | 45:  | 
+46:못 | 47:가 | 48:서 | 49:  | 50:발 | 51:병 | 52:  | 53:난 | 54:다 | 55:.
+
+Matched spans:
+(0, 2) 아리  |  (4, 6) 아리  |  (8, 10) 아라  |  (9, 11) 라리  |  (14, 16) 아리  |  (28, 30) 나를  |  (50, 51) 발
+```
+KRE_Match implements the same methods and attributes as re's Match, with values adjusted to align with the input string. You can also directly access the underlying Match object provided by re, which took the linearized string as input. (Some methods/attributed remain to the implemented.)
+```
+> res = kre.search('니.+?ㅁ', arirang)
+> # kre.KRE_Match object
+> print(f'Input string: {res.string}')
+Input string: 아리랑 아리랑 아라리요. 아리랑 고개로 넘어간다. 나를 버리고 가시는 님은 십리도 못가서 발병 난다.
+> print(f'Matched span: {res.span()}')
+Matched span: (39, 47)
+
+># re.Match object
+> print(f'Input string: {res.Match.string}')
+Input string: ㅇㅏㄹㅣㄹㅏㅇ ㅇㅏㄹㅣㄹㅏㅇ ㅇㅏㄹㅏㄹㅣㅇㅛ. ㅇㅏㄹㅣㄹㅏㅇ ㄱㅗㄱㅐㄹㅗ ㄴㅓㅁㅇㅓㄱㅏㄴㄷㅏ. ㄴㅏㄹㅡㄹ ㅂㅓㄹㅣㄱㅗ ㄱㅏㅅㅣㄴㅡㄴ ㄴㅣㅁㅇㅡㄴ ㅅㅣㅂㄹㅣㄷㅗ ㅁㅗㅅㄱㅏㅅㅓ ㅂㅏㄹㅂㅕㅇ ㄴㅏㄴㄷㅏ.
+> print(f'Matched span: {res.Match.span()}')
+Matched span: (74, 90)
+```
+
+
+
+## Special Considerations (Differences from `re`)
 This section discusses a few cases where the mapping process is not straightforward, and we must choose among multiple possible solutions. Users should be aware of these cases and how this module addresses them.
 
-#### Empty string matches
+### <a name="empty_string_section"></a>Empty string matches
 `re` allows for empty string matches. In such cases, the matched string is `''`, and the start and end indices of the spaces are equal. In the example below, the *p* in the capture group `(p?)` is optional, and as no *p* is present between the two *a*s, the capture group matches an empty string. Notice that the start and end positions of the empty string span are equal.
 
 ```
@@ -263,7 +310,7 @@ Note that users should be aware of this behavior if intending to use the span me
 '국'
 ```
 
-#### `pos` and `endpos`
+### `pos` and `endpos`
 
 The `pos` and `endpos` are optional (non-keyword) arguments for several methods of compiles (i.e., Pattern) objects. They allow users to restrict the regular expression search to a subset of an input string delimited by the specified start (`pos`) and end (`endpos`) indices.
 
