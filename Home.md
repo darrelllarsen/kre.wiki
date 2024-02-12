@@ -1,7 +1,7 @@
 # Overview of kre
 Subcharacter-level regular expressions with Korean text.
 
-kre supplements re from the Python Standard Library by allowing the user to perform regular expression searches and substitutions on Korean text at the level of individual letters. It does so by mapping the standard syllable-based characters to a letter-based mapping prior to carrying out the search or substitution. A successful search returns a KRE_Match object, a sort of extended RE_Match object which allows the user to obtain match indices based on the original syllable-structured text. 
+kre supplements re from the Python Standard Library by allowing the user to perform regular expression searches and substitutions on Korean text at the level of individual letters. It does so by mapping the standard syllable-based characters to a letter-based mapping prior to carrying out the search or substitution. A successful search returns a KRE_Match object, a sort of extended re.Match object which allows the user to obtain match indices based on the original syllable-structured text. 
 
 Whenever a KRE_Match object is returned, you can access the underlying re.Match object to view information that was passed to/returned from `re`.
 ```
